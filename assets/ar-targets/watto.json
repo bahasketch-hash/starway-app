@@ -1,0 +1,23 @@
+{
+  "imagePath": "assets/ar-targets/watto_luminance.webp",
+  "metadata": null,
+  "name": "watto",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 409,
+    "width": 795,
+    "height": 1060,
+    "isRotated": true,
+    "originalWidth": 795,
+    "originalHeight": 1877
+  },
+  "resources": {
+    "originalImage": "watto_original.webp",
+    "croppedImage": "watto_cropped.webp",
+    "thumbnailImage": "watto_thumbnail.webp",
+    "luminanceImage": "watto_luminance.webp"
+  },
+  "created": 1798380907779,
+  "updated": 1798380907779
+}

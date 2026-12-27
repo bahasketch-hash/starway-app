@@ -1,0 +1,23 @@
+{
+  "imagePath": "assets/ar-targets/arch_luminance.webp",
+  "metadata": null,
+  "name": "arch",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 409,
+    "width": 795,
+    "height": 1060,
+    "isRotated": true,
+    "originalWidth": 795,
+    "originalHeight": 1877
+  },
+  "resources": {
+    "originalImage": "arch_original.webp",
+    "croppedImage": "arch_cropped.webp",
+    "thumbnailImage": "arch_thumbnail.webp",
+    "luminanceImage": "arch_luminance.webp"
+  },
+  "created": 1798380907032,
+  "updated": 1798380907032
+}

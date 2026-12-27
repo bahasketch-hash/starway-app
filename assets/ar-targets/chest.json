@@ -1,0 +1,23 @@
+{
+  "imagePath": "assets/ar-targets/chest_luminance.webp",
+  "metadata": null,
+  "name": "chest",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 409,
+    "width": 795,
+    "height": 1060,
+    "isRotated": true,
+    "originalWidth": 795,
+    "originalHeight": 1877
+  },
+  "resources": {
+    "originalImage": "chest_original.webp",
+    "croppedImage": "chest_cropped.webp",
+    "thumbnailImage": "chest_thumbnail.webp",
+    "luminanceImage": "chest_luminance.webp"
+  },
+  "created": 1798380908421,
+  "updated": 1798380908421
+}

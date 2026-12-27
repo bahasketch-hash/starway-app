@@ -1,0 +1,23 @@
+{
+  "imagePath": "assets/ar-targets/alleys_luminance.webp",
+  "metadata": null,
+  "name": "alleys",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 409,
+    "width": 795,
+    "height": 1060,
+    "isRotated": true,
+    "originalWidth": 795,
+    "originalHeight": 1877
+  },
+  "resources": {
+    "originalImage": "alleys_original.webp",
+    "croppedImage": "alleys_cropped.webp",
+    "thumbnailImage": "alleys_thumbnail.webp",
+    "luminanceImage": "alleys_luminance.webp"
+  },
+  "created": 1798380908092,
+  "updated": 1798380908092
+}

@@ -1,0 +1,23 @@
+{
+  "imagePath": "assets/ar-targets/gateways_luminance.webp",
+  "metadata": null,
+  "name": "gateways",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 409,
+    "width": 795,
+    "height": 1060,
+    "isRotated": true,
+    "originalWidth": 795,
+    "originalHeight": 1877
+  },
+  "resources": {
+    "originalImage": "gateways_original.webp",
+    "croppedImage": "gateways_cropped.webp",
+    "thumbnailImage": "gateways_thumbnail.webp",
+    "luminanceImage": "gateways_luminance.webp"
+  },
+  "created": 1798380906662,
+  "updated": 1798380906662
+}

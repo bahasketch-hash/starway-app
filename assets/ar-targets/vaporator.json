@@ -1,0 +1,23 @@
+{
+  "imagePath": "assets/ar-targets/vaporator_luminance.webp",
+  "metadata": null,
+  "name": "vaporator",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 409,
+    "width": 795,
+    "height": 1060,
+    "isRotated": true,
+    "originalWidth": 795,
+    "originalHeight": 1877
+  },
+  "resources": {
+    "originalImage": "vaporator_original.webp",
+    "croppedImage": "vaporator_cropped.webp",
+    "thumbnailImage": "vaporator_thumbnail.webp",
+    "luminanceImage": "vaporator_luminance.webp"
+  },
+  "created": 1798380907426,
+  "updated": 1798380907426
+}

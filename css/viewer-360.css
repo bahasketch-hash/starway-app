@@ -1,0 +1,1825 @@
+    /* ==========================================================================
+       360° Panorama Virtual Tour Screen (WebGL Equirectangular Interactive Viewer)
+       Seamless dissolve transition without jumping, keeping button locked in place
+       ========================================================================== */
+    .viewer-360-screen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 150;
+      background: #020814;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: none;
+      transition: opacity 0.35s ease, visibility 0.35s;
+    }
+
+    .viewer-360-screen.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+    }
+
+    .viewer-360-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .viewer-360-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Cinematic Time-Jump Radial Motion Blur Overlay */
+    .viewer-360-timejump-fx {
+      position: absolute;
+      inset: -12%;
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0;
+      transform: scale(0.9);
+      transform-origin: center center;
+      background:
+        radial-gradient(circle at center, rgba(220, 250, 255, 0.55) 0%, rgba(0, 229, 255, 0.14) 28%, rgba(2, 8, 20, 0) 68%),
+        repeating-conic-gradient(
+          from 0deg at 50% 50%,
+          rgba(255, 255, 255, 0) 0deg 4deg,
+          rgba(180, 245, 255, 0.24) 4deg 5.2deg,
+          rgba(255, 255, 255, 0) 5.2deg 11deg,
+          rgba(0, 229, 255, 0.18) 11deg 12.1deg,
+          rgba(255, 255, 255, 0) 12.1deg 18deg
+        );
+      -webkit-mask-image: radial-gradient(circle at center, transparent 10%, rgba(0, 0, 0, 0.65) 45%, #000 85%);
+      mask-image: radial-gradient(circle at center, transparent 10%, rgba(0, 0, 0, 0.65) 45%, #000 85%);
+      mix-blend-mode: screen;
+      will-change: opacity, transform;
+    }
+
+    /* Floating Holographic HUD Overlay (Identically positioned as .map-hud-header) */
+    .viewer-360-hud {
+      position: absolute;
+      top: clamp(10px, 4%, 20px);
+      left: clamp(14px, 4.5%, 32px);
+      right: clamp(14px, 4.5%, 32px);
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 30;
+      margin: 0;
+      padding: 0;
+    }
+
+    .viewer-360-hud > * {
+      pointer-events: auto;
+    }
+
+    /* Top Scene Title (Small, clean text at top center; .is-hero is big centered on Site 1) */
+    .viewer-360-scene-intro {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translate(-50%, -6px);
+      pointer-events: none;
+      z-index: 25;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s;
+    }
+
+    .viewer-360-scene-intro.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+
+    .viewer-360-scene-intro.is-fading {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, -6px);
+      transition: opacity 0.8s ease, transform 0.8s ease, visibility 0.8s;
+    }
+
+    .viewer-360-scene-title {
+      margin: 0;
+      padding: 0;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 6px;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: clamp(12px, 1.5vw, 15px);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #ffffff;
+      text-shadow:
+        0 1px 6px rgba(0, 0, 0, 0.85),
+        0 2px 14px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .viewer-360-scene-subtitle {
+      font-size: inherit;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+      opacity: 0.9;
+    }
+
+    .viewer-360-scene-main {
+      font-size: inherit;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      line-height: 1.2;
+    }
+
+    /* Hero Center Intro for Site 1 (Dune) */
+    .viewer-360-scene-intro.is-hero {
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.96);
+      transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 1.2s;
+    }
+
+    .viewer-360-scene-intro.is-hero.is-visible {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .viewer-360-scene-intro.is-hero.is-fading {
+      transform: translate(-50%, -50%) scale(1.05);
+      transition: opacity 1.8s ease-in-out, transform 1.8s ease-in-out, visibility 1.8s;
+    }
+
+    .viewer-360-scene-intro.is-hero .viewer-360-scene-title {
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(2px, 0.5vw, 6px);
+      font-size: clamp(32px, 5.5vw, 56px);
+      font-weight: 800;
+      letter-spacing: clamp(6px, 1.2vw, 14px);
+      text-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.8),
+        0 4px 22px rgba(0, 0, 0, 0.65);
+    }
+
+    .viewer-360-scene-intro.is-hero .viewer-360-scene-subtitle {
+      font-size: clamp(13px, 2vw, 19px);
+      letter-spacing: clamp(2px, 0.45vw, 4px);
+      opacity: 0.95;
+    }
+
+    .viewer-360-scene-intro.is-hero .viewer-360-scene-main {
+      font-size: clamp(36px, 6.2vw, 64px);
+      font-weight: 800;
+      letter-spacing: clamp(6px, 1.2vw, 14px);
+      line-height: 1.05;
+    }
+
+    /* Centered 360 Panorama Indicator Icon (Appears directly after Scene Name disappears) */
+    .viewer-360-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+    }
+
+    .viewer-360-indicator.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .viewer-360-indicator.is-fading {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, -50%) scale(1.08);
+      transition: opacity 0.8s ease-in, transform 0.8s ease-in;
+    }
+
+    .viewer-360-indicator-svg {
+      width: clamp(84px, 11vw, 120px);
+      height: auto;
+      display: block;
+      filter: 
+        drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85))
+        drop-shadow(0 0 16px rgba(0, 229, 255, 0.65));
+      animation: indicator360Sway 3.2s ease-in-out infinite;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @keyframes indicator360Sway {
+      0%, 100% {
+        transform: translateX(0px) rotate(0deg);
+      }
+      25% {
+        transform: translateX(-6px) rotate(-3deg);
+      }
+      75% {
+        transform: translateX(6px) rotate(3deg);
+      }
+    }
+
+    /* Right-side flickering arrowhead cue to turn right */
+    .viewer-360-turn-hint {
+      position: absolute;
+      right: clamp(18px, 4vw, 42px);
+      top: 52%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      pointer-events: none;
+      z-index: 22;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .viewer-360-turn-hint.is-visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .viewer-360-turn-hint-svg {
+      width: clamp(28px, 3.8vw, 42px);
+      height: auto;
+      display: block;
+      filter:
+        drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8))
+        drop-shadow(0 0 12px rgba(0, 229, 255, 0.9));
+      animation: turnHintFlicker 1.15s ease-in-out infinite;
+    }
+
+    @keyframes turnHintFlicker {
+      0%, 100% {
+        opacity: 0.25;
+        transform: translateX(-4px);
+      }
+      45% {
+        opacity: 1;
+        transform: translateX(6px);
+      }
+      60% {
+        opacity: 0.55;
+        transform: translateX(4px);
+      }
+      75% {
+        opacity: 1;
+        transform: translateX(6px);
+      }
+    }
+
+    /* Bottom Centered Interaction Prompt */
+    .viewer-360-prompt {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      font-size: clamp(11px, 1.2vw, 13px);
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      text-shadow: 
+        0 1px 4px rgba(0, 0, 0, 0.95),
+        0 2px 10px rgba(0, 0, 0, 0.85),
+        0 0 12px rgba(0, 229, 255, 0.5);
+      pointer-events: none;
+      z-index: 20;
+      box-shadow: none;
+      transition: opacity 0.5s ease;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .viewer-360-prompt.is-hidden {
+      opacity: 0;
+    }
+
+    .viewer-360-dialog-overlay:not(.visible) .viewer-360-speech-content,
+    .viewer-360-dialog-overlay:not(.visible) * {
+      pointer-events: none !important;
+    }
+
+    /* 360 Guide Speech Content Typography & Speaker Badge */
+    .viewer-360-speech-content {
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 14px 4px 16px;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: auto;
+    }
+
+    .viewer-360-speech-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .viewer-360-speaker-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #00E5FF;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .viewer-360-speaker-tag::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #00E5FF;
+      box-shadow: 0 0 8px #00E5FF;
+      animation: pulseGuideDot 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulseGuideDot {
+      0%, 100% { opacity: 0.5; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .viewer-360-speech-body {
+      font-size: clamp(12.5px, 1.35vw, 15px);
+      line-height: 1.42;
+      color: #FFFFFF;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      margin: 0;
+      padding-right: 38px;
+    }
+
+    /* =========================================
+       EXTERNAL SKIP BUTTON (OUTSIDE PHONE FRAME)
+       Allows bypassing animations, cinematics, splash screens,
+       and delays for fast developer previewing.
+       ========================================= */
+    .dev-skip-container {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      z-index: 100000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .dev-skip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 9999px;
+      background: rgba(4, 18, 38, 0.88);
+      border: 1.5px solid rgba(0, 229, 255, 0.65);
+      color: #ffffff;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.65),
+        0 0 16px rgba(0, 229, 255, 0.35),
+        inset 0 0 12px rgba(0, 229, 255, 0.12);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      outline: none !important;
+    }
+
+    .dev-skip-btn:hover {
+      background: rgba(0, 72, 110, 0.92);
+      border-color: #00f0ff;
+      color: #00f0ff;
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.8),
+        0 0 24px rgba(0, 240, 255, 0.75),
+        inset 0 0 18px rgba(0, 240, 255, 0.3);
+      transform: translateY(-1.5px) scale(1.04);
+    }
+
+    .dev-skip-btn:active {
+      transform: translateY(1px) scale(0.97);
+      box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.8),
+        0 0 12px rgba(0, 240, 255, 0.4);
+    }
+
+    .dev-skip-icon {
+      width: 15px;
+      height: 15px;
+      filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.8));
+      transition: transform 0.2s ease;
+    }
+
+    .dev-skip-btn:hover .dev-skip-icon {
+      transform: translateX(2.5px);
+    }
+
+    .dev-skip-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 5.5px;
+      border-radius: 4px;
+      background: rgba(0, 229, 255, 0.2);
+      border: 1px solid rgba(0, 229, 255, 0.55);
+      color: #00e5ff;
+      letter-spacing: 0.5px;
+    }
+
+    @media (max-width: 600px) {
+      .dev-skip-container {
+        top: 10px;
+        right: 12px;
+      }
+      .dev-skip-btn {
+        padding: 6px 11px;
+        font-size: 11.5px;
+        gap: 6px;
+      }
+      .dev-skip-badge {
+        display: none;
+      }
+    }
+
+    /* =====================================================================
+       ORIGINAL STYLE PRESERVED + LANGUAGE CONTROLS & PWA INSTALL BANNER
+       ===================================================================== */
+    .rtl-text {
+      direction: rtl;
+      unicode-bidi: plaintext;
+    }
+
+    .hud-header-text.rtl-text.default-prompt {
+      letter-spacing: 0;
+      text-transform: none;
+      font-size: 24px;
+    }
+
+    /* Translatable label centered over original button frame (exact 226x64 cyan body: x=6..226) */
+    .tour-btn-label {
+      position: absolute;
+      top: 8%;
+      bottom: 5%;
+      left: 0;
+      right: 5%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 2;
+      color: #ffffff;
+      font-size: clamp(13px, 1.5vw, 15.5px);
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-shadow: none;
+      pointer-events: none;
+    }
+
+    /* Translatable label over icons/button-hud-retour-blank.svg */
+    .back-btn-label {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 30px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #00e5ff;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      pointer-events: none;
+    }
+
+    /* Golden Rounded-Frame Close Button (exact position of original #settingMenuCloseBtn) */
+    .sahara-close-btn {
+      position: absolute;
+      top: 0.5%;
+      right: 0.2%;
+      z-index: 12;
+      width: 9.8%;
+      aspect-ratio: 1;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        url("assets/ui-frames/rounded-frame.webp") center / 100% 100% no-repeat,
+        radial-gradient(circle, rgba(16, 12, 8, 0.88) 0%, rgba(16, 12, 8, 0.72) 52%, transparent 56%);
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.18s ease;
+      outline: none !important;
+    }
+
+    .sahara-close-btn svg {
+      display: block;
+      width: 36%;
+      height: 36%;
+      stroke: #ffffff;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 4px rgba(108, 244, 255, 0.75));
+      pointer-events: none;
+    }
+
+    .sahara-close-btn:hover {
+      transform: scale(1.08);
+      filter: brightness(1.18);
+    }
+
+    /* Welcome Home Screen Top-Right Controls: Voice Icon + Language Dropdown */
+    .welcome-top-controls {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 24;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .welcome-sound-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      background: rgba(4, 18, 38, 0.62);
+      color: #00e5ff;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: none;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+
+    .welcome-sound-btn:hover {
+      border-color: #00f0ff;
+      color: #ffffff;
+      transform: scale(1.06);
+    }
+
+    .welcome-sound-btn:active {
+      transform: scale(0.95);
+    }
+
+    .welcome-sound-btn.is-muted {
+      border-color: rgba(255, 90, 90, 0.45);
+      color: #ff6b6b;
+    }
+
+    .welcome-sound-btn svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .welcome-lang-control,
+    .welcome-lang-control.starway-select {
+      position: relative;
+      z-index: 24;
+      width: auto;
+      min-width: 95px;
+    }
+
+    .starway-select-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      width: 100%;
+      height: 40px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      background: rgba(4, 18, 38, 0.62);
+      color: #00e5ff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: none;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .starway-select-trigger:hover {
+      border-color: #00f0ff;
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+
+    .starway-select.is-open .starway-select-trigger {
+      border-color: #00f0ff;
+      color: #ffffff;
+      box-shadow: none;
+      background: rgba(4, 18, 38, 0.92);
+    }
+
+    .welcome-lang-globe {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      flex-shrink: 0;
+    }
+
+    .starway-select-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .starway-select-chevron {
+      flex-shrink: 0;
+      color: currentColor;
+      transition: transform 0.2s ease;
+    }
+
+    .starway-select.is-open .starway-select-chevron {
+      transform: rotate(180deg);
+    }
+
+    .starway-select-menu {
+      position: absolute;
+      top: calc(100% + 5px);
+      right: 0;
+      min-width: 136px;
+      z-index: 30;
+      padding: 4px;
+      border-radius: 4px;
+      border: 1.5px solid #00d1ff;
+      background: linear-gradient(155deg, rgba(6, 40, 61, 0.98) 0%, rgba(4, 18, 38, 0.99) 100%);
+      box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.68),
+        0 0 22px rgba(0, 208, 255, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+    }
+
+    .starway-select.is-open .starway-select-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .starway-select-option {
+      width: 100%;
+      min-height: 34px;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 3px;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .starway-select-option:hover {
+      background: rgba(0, 208, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .starway-select-option.is-selected {
+      background: linear-gradient(90deg, #005D72 0%, #00D0FF 100%);
+      color: #ffffff;
+      font-weight: 700;
+      text-shadow: none;
+    }
+
+    /* Settings Modal: Keep Original SVG Frame + Hide Baked-In Text + Add 3 Language Tabs */
+    #settingMenuSvg > path[fill="white"],
+    #vibrationBtnActive > path,
+    #vibrationBtnDisabled > path,
+    #mapDialogBubbleGroup > path[fill="white"] {
+      display: none !important;
+    }
+
+    .settings-lang-section {
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      bottom: 10.5%;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .settings-lang-title {
+      position: static;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #7dd3fc;
+    }
+
+    .settings-lang-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .settings-lang-tab {
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 208, 255, 0.55);
+      background: rgba(0, 0, 0, 0.5);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .settings-lang-tab:hover {
+      border-color: #00e5ff;
+      background: rgba(0, 93, 114, 0.75);
+    }
+
+    .settings-lang-tab.is-active {
+      background: #F9B233;
+      border-color: #F9B233;
+      color: #000000;
+      box-shadow: 0 0 12px rgba(249, 178, 51, 0.45);
+    }
+
+    /* Pixel-locked foreignObject text inside Map Dialog SVG */
+    .map-dialog-fo-text {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.4;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      overflow-y: auto;
+    }
+
+    /* PWA Install Shortcut Banner (iOS & Android) */
+    .install-prompt-banner {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 120;
+      width: min(92vw, 460px);
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1.5px solid #00D0FF;
+      background: rgba(4, 18, 38, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.82), 0 0 20px rgba(0, 208, 255, 0.32);
+      color: #ffffff;
+    }
+
+    .install-prompt-banner.visible {
+      display: block;
+    }
+
+    .install-close-btn {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 208, 255, 0.6);
+      background: rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      font-size: 16px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .install-prompt-body {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .install-prompt-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 208, 255, 0.65);
+      flex-shrink: 0;
+    }
+
+    .install-prompt-copy {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .install-prompt-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #00e5ff;
+      margin-bottom: 2px;
+    }
+
+    .install-prompt-text {
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #e2f1ff;
+      margin: 0;
+    }
+
+    .install-action-btn {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: 1px solid #00D0FF;
+      background: linear-gradient(90deg, #005D72 0%, #00D0FF 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(0, 208, 255, 0.4);
+    }
+
+    /* =========================================
+       360° LANDMARK INFO DIALOG (IN-SCENE ANCHORED)
+       ========================================= */
+    .viewer-360-info-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .viewer-360-info-modal.visible {
+      display: block;
+      opacity: 1;
+    }
+
+    .viewer-360-info-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: fit-content;
+      max-width: min(340px, 74vw);
+      max-height: 68vh;
+      overflow-y: auto;
+      padding: 20px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      isolation: isolate;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 10px rgba(0, 208, 255, 0.35));
+      color: #ffffff;
+      pointer-events: none;
+      transform: translate(-50%, -100%) scale(0.94);
+      transform-origin: center bottom;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+      will-change: left, top, transform, opacity;
+    }
+
+    .viewer-360-info-card::before,
+    .viewer-360-info-card::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .viewer-360-info-card::before {
+      inset: 0;
+      z-index: -2;
+      background: #00D0FF;
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-info-card::after {
+      inset: 1.5px;
+      z-index: -1;
+      background: rgba(0, 62, 82, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      clip-path: polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-info-modal.visible .viewer-360-info-card {
+      pointer-events: auto;
+      transform: translate(-50%, -100%) scale(1);
+    }
+
+    .viewer-360-info-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid #00D0FF;
+      background: rgba(0, 42, 58, 0.72);
+      color: #00D0FF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .viewer-360-info-close:hover {
+      background: rgba(0, 208, 255, 0.18);
+      transform: scale(1.06);
+    }
+
+    .viewer-360-info-close svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .viewer-360-info-place {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7eeeff;
+      margin-bottom: 6px;
+      padding-right: 34px;
+    }
+
+    .viewer-360-info-title {
+      font-size: clamp(16px, 2.3vw, 20px);
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 10px;
+      padding-right: 34px;
+      line-height: 1.25;
+    }
+
+    .viewer-360-info-desc {
+      font-size: clamp(13px, 1.8vw, 14.5px);
+      line-height: 1.55;
+      color: #e6f6ff;
+      margin: 0;
+    }
+
+    /* 360° Chest Reward Overlay */
+    .viewer-360-chest-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: rgba(2, 6, 14, 0.86);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .viewer-360-chest-modal.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .viewer-360-chest-stage {
+      position: relative;
+      height: 118%;
+      aspect-ratio: 9 / 16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-14%);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .viewer-360-chest-glow {
+      position: absolute;
+      left: 50%;
+      top: 71%;
+      width: 96%;
+      height: 46%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 225, 95, 0.82) 0%, rgba(255, 180, 30, 0.42) 42%, rgba(255, 145, 0, 0) 74%);
+      filter: blur(22px);
+      pointer-events: none;
+      animation: chestYellowPulse 2.4s ease-in-out infinite;
+    }
+
+    .viewer-360-chest-burst {
+      position: absolute;
+      left: 50%;
+      top: 70%;
+      width: 110%;
+      height: 55%;
+      transform: translate(-50%, -50%) scale(0.2);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 235, 0.98) 0%, rgba(255, 220, 85, 0.85) 26%, rgba(255, 165, 20, 0.35) 54%, rgba(255, 140, 0, 0) 75%);
+      filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @keyframes chestYellowPulse {
+      0%, 100% {
+        opacity: 0.82;
+        transform: translate(-50%, -50%) scale(0.96);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.06);
+      }
+    }
+
+    .viewer-360-chest-img,
+    .viewer-360-chest-canvas {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 0 22px rgba(255, 210, 60, 0.75)) drop-shadow(0 0 42px rgba(255, 175, 20, 0.45));
+      pointer-events: none;
+    }
+
+    .viewer-360-chest-canvas {
+      display: none;
+    }
+
+    .viewer-360-chest-stage.is-playing .viewer-360-chest-img {
+      display: none;
+    }
+
+    .viewer-360-chest-stage.is-playing .viewer-360-chest-canvas {
+      display: block;
+    }
+
+    /* 360° "Voir la Scène" Live Floating Hologram Video HUD */
+    .viewer-360-chest-hint {
+      position: absolute;
+      left: 50%;
+      top: 32%;
+      transform: translateX(-50%);
+      color: #ffe38a;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 200, 60, 0.55);
+      animation: chestHintPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes chestHintPulse {
+      0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(0.98); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.03); }
+    }
+
+    .viewer-360-chest-stage.is-playing .viewer-360-chest-hint,
+    .viewer-360-chest-stage.is-reward-shown .viewer-360-chest-hint {
+      opacity: 0;
+      animation: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .viewer-360-chest-stage.is-reward-gone {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.42s ease;
+    }
+
+    .viewer-360-chest-reward {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 20px 28px;
+      z-index: 42;
+      pointer-events: none;
+      opacity: 0;
+      transition: gap 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .viewer-360-chest-reward.is-revealed {
+      opacity: 1;
+    }
+
+    .viewer-360-chest-reward.is-settled {
+      gap: 24px;
+      pointer-events: auto;
+    }
+
+    .viewer-360-chest-card-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transform: translateY(24%) scale(0.16);
+      opacity: 0;
+    }
+
+    .viewer-360-chest-reward.is-revealed .viewer-360-chest-card-col {
+      animation: chestCouponPopOut 0.68s cubic-bezier(0.18, 1.18, 0.32, 1) forwards;
+    }
+
+    @keyframes chestCouponPopOut {
+      0% {
+        opacity: 0;
+        transform: translateY(24%) scale(0.16);
+      }
+      32% {
+        opacity: 1;
+        transform: translateY(4%) scale(0.62);
+      }
+      72% {
+        opacity: 1;
+        transform: translateY(-5%) scale(1.05);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .viewer-360-chest-coupon-img {
+      max-width: min(36vw, 250px);
+      max-height: 76vh;
+      height: auto;
+      width: auto;
+      object-fit: contain;
+      border-radius: 14px;
+      filter: drop-shadow(0 0 28px rgba(255, 210, 70, 0.65)) drop-shadow(0 16px 36px rgba(0, 0, 0, 0.75));
+      user-select: none;
+    }
+
+    .viewer-360-chest-info-col {
+      max-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateX(28px);
+      transition: max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease 0.12s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+    }
+
+    .viewer-360-chest-reward.is-settled .viewer-360-chest-info-col {
+      position: relative;
+      width: fit-content;
+      max-width: min(350px, 54vw);
+      padding: 20px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      isolation: isolate;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 10px rgba(0, 208, 255, 0.35));
+      color: #ffffff;
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .viewer-360-chest-reward.is-settled .viewer-360-chest-info-col::before,
+    .viewer-360-chest-reward.is-settled .viewer-360-chest-info-col::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .viewer-360-chest-reward.is-settled .viewer-360-chest-info-col::before {
+      inset: 0;
+      z-index: -2;
+      background: #00D0FF;
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-chest-reward.is-settled .viewer-360-chest-info-col::after {
+      inset: 1.5px;
+      z-index: -1;
+      background: rgba(0, 62, 82, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      clip-path: polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-chest-congrats-title {
+      margin: 0 0 8px;
+      font-size: clamp(16px, 2.3vw, 20px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #7eeeff;
+      text-shadow: 0 0 12px rgba(0, 208, 255, 0.45);
+    }
+
+    .viewer-360-chest-congrats-body {
+      margin: 0 0 14px;
+      font-size: clamp(12px, 1.6vw, 13.5px);
+      line-height: 1.5;
+      color: #e6f6ff;
+    }
+
+    .viewer-360-chest-code-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .viewer-360-chest-code-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      isolation: isolate;
+    }
+
+    .viewer-360-chest-code-wrap::before,
+    .viewer-360-chest-code-wrap::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .viewer-360-chest-code-wrap::before {
+      inset: 0;
+      z-index: -2;
+      background: #00D0FF;
+      clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-chest-code-wrap::after {
+      inset: 1.5px;
+      z-index: -1;
+      background: rgba(0, 42, 58, 0.85);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-chest-code-input {
+      width: 100%;
+      padding: 9px 14px;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: center;
+      outline: none;
+      user-select: text;
+    }
+
+    .viewer-360-chest-download-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: #00D0FF;
+      cursor: pointer;
+      isolation: isolate;
+      transition: transform 0.15s ease;
+    }
+
+    .viewer-360-chest-download-btn::before,
+    .viewer-360-chest-download-btn::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .viewer-360-chest-download-btn::before {
+      inset: 0;
+      z-index: -2;
+      background: #00D0FF;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-chest-download-btn::after {
+      inset: 1.5px;
+      z-index: -1;
+      background: rgba(0, 42, 58, 0.85);
+      clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+      transition: background 0.18s ease;
+    }
+
+    .viewer-360-chest-download-btn:hover::after {
+      background: rgba(0, 208, 255, 0.25);
+    }
+
+    .viewer-360-chest-download-btn:hover {
+      transform: scale(1.04);
+    }
+
+    .viewer-360-chest-download-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .viewer-360-chest-confirm-btn {
+      position: relative;
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: #ffffff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      isolation: isolate;
+      filter: drop-shadow(0 0 8px rgba(0, 208, 255, 0.35));
+      transition: filter 0.18s ease, transform 0.15s ease;
+    }
+
+    .viewer-360-chest-confirm-btn::before,
+    .viewer-360-chest-confirm-btn::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .viewer-360-chest-confirm-btn::before {
+      inset: 0;
+      z-index: -2;
+      background: #00D1FF;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-chest-confirm-btn::after {
+      inset: 1.5px;
+      z-index: -1;
+      background: linear-gradient(90deg, #005D72 0%, #00D0FF 100%);
+      clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-chest-confirm-btn:hover {
+      filter: brightness(1.12);
+    }
+    .viewer-360-scene-video-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .viewer-360-scene-video-modal.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .viewer-360-scene-video-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: #000000;
+      border: none;
+      box-shadow: none;
+    }
+
+    .viewer-360-scene-video-modal.is-visible .viewer-360-scene-video-box {
+      pointer-events: auto;
+    }
+
+    .viewer-360-scene-video-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 235, 255, 0.08) 0px,
+          rgba(0, 235, 255, 0.08) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 180, 225, 0.24) 100%);
+      mix-blend-mode: screen;
+    }
+
+    @keyframes holoHudReveal {
+      0% {
+        opacity: 0;
+        transform: scale(0.25, 0.04);
+      }
+      55% {
+        opacity: 0.88;
+        transform: scale(0.96, 0.92);
+      }
+      75% {
+        opacity: 0.72;
+        transform: scale(1.01, 1.01);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1, 1);
+      }
+    }
+
+    @keyframes holoHudFloat {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-6px);
+      }
+    }
+
+    .viewer-360-scene-video-el {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      opacity: 0.92;
+      filter: saturate(1.12) contrast(1.06);
+      background: transparent;
+    }
+
+    .viewer-360-scene-video-close {
+      position: absolute;
+      top: max(20px, calc(env(safe-area-inset-top, 0px) + 16px));
+      right: max(28px, calc(env(safe-area-inset-right, 0px) + 16px));
+      z-index: 5;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 229, 255, 0.65);
+      background: rgba(4, 20, 32, 0.78);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .viewer-360-scene-video-close svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* 360° Bottom Tour Progress & Minimized Quest Timer Text (No HUD Box) */
+    .viewer-360-progress-hud {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .viewer-360-progress-hud.is-quest-active {
+      top: 18px;
+      bottom: auto;
+    }
+
+    .viewer-360-progress-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7eeeff;
+    }
+
+    .viewer-360-progress-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .viewer-360-quest-timer-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffe38a;
+      padding-left: 8px;
+      border-left: 1px solid rgba(0, 208, 255, 0.4);
+    }
+
+    .viewer-360-quest-timer-pill.is-urgent {
+      color: #ff6b6b;
+      animation: chestHintPulse 0.65s ease-in-out infinite;
+    }
+
+    /* Center-to-Top 30s Quest Countdown Intro */
+    .viewer-360-quest-timer-intro {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      z-index: 44;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 72px;
+      font-weight: 900;
+      color: #ffe38a;
+      text-shadow: 0 0 28px rgba(255, 200, 60, 0.85), 0 6px 20px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      opacity: 0;
+      transition: top 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+
+    .viewer-360-quest-timer-intro.is-showing {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    .viewer-360-quest-timer-intro.is-minimizing {
+      top: 26px;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.22);
+    }
+
+    /* Chest Quest Start / Timeout Dialog */
+    .viewer-360-quest-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 43;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 6, 14, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .viewer-360-quest-modal.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .viewer-360-quest-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      width: fit-content;
+      max-width: min(500px, 88vw);
+      padding: 22px 26px;
+      isolation: isolate;
+      color: #ffffff;
+      filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 12px rgba(0, 208, 255, 0.38));
+    }
+
+    .viewer-360-quest-preview {
+      position: relative;
+      flex-shrink: 0;
+      width: 164px;
+      height: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    .viewer-360-quest-preview::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 240px;
+      height: 240px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(255, 215, 80, 0.32) 0%, rgba(0, 208, 255, 0.12) 42%, rgba(0, 0, 0, 0) 70%);
+      pointer-events: none;
+    }
+
+    .viewer-360-quest-preview::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -2px;
+      width: 150px;
+      height: 30px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 229, 255, 0.75);
+      background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.42) 0%, rgba(0, 165, 220, 0.14) 65%, rgba(0, 0, 0, 0) 100%);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.55);
+      pointer-events: none;
+    }
+
+    .viewer-360-quest-preview-img {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 0 16px rgba(255, 210, 60, 0.75));
+      user-select: none;
+      animation: chestPreviewFloat 2.6s ease-in-out infinite;
+    }
+
+    @keyframes chestPreviewFloat {
+      0%, 100% { transform: translateY(-2px); }
+      50% { transform: translateY(-9px); }
+    }
+
+    .viewer-360-quest-content {
+      flex: 1;
+      min-width: 0;
+      max-width: 270px;
+    }
+
+    .viewer-360-quest-card::before,
+    .viewer-360-quest-card::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .viewer-360-quest-card::before {
+      inset: 0;
+      z-index: -2;
+      background: #00D0FF;
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-quest-card::after {
+      inset: 1.5px;
+      z-index: -1;
+      background: rgba(0, 62, 82, 0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      clip-path: polygon(0 0, calc(100% - 19px) 0, 100% 19px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-quest-title {
+      margin: 0 0 10px;
+      font-size: clamp(16px, 2.3vw, 20px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 14px rgba(0, 208, 255, 0.45);
+    }
+
+    .viewer-360-quest-body {
+      margin: 0 0 18px;
+      font-size: clamp(12.5px, 1.6vw, 14px);
+      line-height: 1.5;
+      color: #e6f6ff;
+      white-space: pre-line;
+    }
+
+    .viewer-360-quest-start-btn {
+      position: relative;
+      width: 100%;
+      padding: 10px 18px;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      isolation: isolate;
+      filter: drop-shadow(0 0 8px rgba(0, 208, 255, 0.35));
+    }
+
+    .viewer-360-quest-start-btn::before,
+    .viewer-360-quest-start-btn::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .viewer-360-quest-start-btn::before {
+      inset: 0;
+      z-index: -2;
+      background: #00D1FF;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    }
+
+    .viewer-360-quest-start-btn::after {
+      inset: 1.5px;
+      z-index: -1;
+      background: linear-gradient(90deg, #005D72 0%, #00D0FF 100%);
+      clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%);
+    }
+
+    /* Small low-opacity white path arrow guiding to the chest during quest */
+    .viewer-360-quest-path-arrow {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      width: 26px;
+      height: 26px;
+      z-index: 25;
+      color: #ffffff;
+      opacity: 0.45;
+      pointer-events: none;
+      transform: translateX(-50%) rotate(0deg);
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+      transition: opacity 0.2s ease;
+    }
+
+    .viewer-360-quest-path-arrow[hidden] {
+      display: none;
+    }
+
+    .viewer-360-quest-path-arrow svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }

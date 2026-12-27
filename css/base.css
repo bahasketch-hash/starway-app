@@ -1,0 +1,945 @@
+:root {
+      --phone-width: min(92vw, 920px);
+      --phone-aspect: 19.5 / 9; /* Modern horizontal smartphone ratio */
+      --bezel-color: #121316;
+      --frame-border: #2a2c33;
+      --accent-glow: rgba(80, 120, 255, 0.18);
+      /* Sahara Cyan-Golden Palette */
+      --gold-dark: #9a6726;
+      --gold-mid: #d99b3e;
+      --gold-bright: #f5b952;
+      --cyan-glow: #00d0ff;
+      --cyan-ice: #6cf4ff;
+      --obsidian-bg: rgba(16, 12, 8, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #0d0f17 0%, #050608 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body.hide-cursor {
+      cursor: none;
+    }
+
+    /* Ambient glow behind the phone */
+    .ambient-glow {
+      position: absolute;
+      width: min(85vw, 860px);
+      height: calc(min(85vw, 860px) / (16 / 9));
+      background: radial-gradient(circle, var(--accent-glow) 0%, rgba(0, 0, 0, 0) 70%);
+      filter: blur(60px);
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.7;
+      transition: opacity 0.5s ease;
+    }
+
+    /* Horizontal Mobile Device Wrapper */
+    .phone-wrapper {
+      position: relative;
+      z-index: 2;
+      width: var(--phone-width);
+      aspect-ratio: var(--phone-aspect);
+      max-height: 86vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Outer Phone Chassis */
+    .phone-chassis {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #2b2e38 0%, #15161c 50%, #1a1b22 100%);
+      border-radius: 46px;
+      padding: 10px;
+      box-shadow:
+        0 25px 60px -10px rgba(0, 0, 0, 0.85),
+        0 10px 25px -5px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+        0 2px 4px rgba(255, 255, 255, 0.15) inset;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Physical buttons on the chassis */
+    .phone-chassis::before {
+      /* Top volume buttons in landscape */
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: 18%;
+      width: 60px;
+      height: 3px;
+      background: #23252d;
+      border-radius: 3px 3px 0 0;
+      box-shadow: 80px 0 0 #23252d, 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .phone-chassis::after {
+      /* Bottom power button */
+      content: '';
+      position: absolute;
+      bottom: -3px;
+      right: 25%;
+      width: 80px;
+      height: 3px;
+      background: #23252d;
+      border-radius: 0 0 3px 3px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* Phone Screen Container */
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 36px;
+      overflow: hidden;
+      background: #000000;
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.9) inset;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Video player - fits full screen inside mobile */
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background-color: #000000;
+    }
+
+    .cinematic-loop-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .cinematic-loop-video.is-active {
+      opacity: 1;
+    }
+
+    /* Dynamic Island / Camera Cutout in Landscape (Left side) */
+    .dynamic-island {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 11px;
+      height: 64px;
+      background: #000000;
+      border-radius: 20px;
+      z-index: 28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 1px 1px rgba(255, 255, 255, 0.05);
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .dynamic-island .lens {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #0e172e 30%, #000 70%);
+      box-shadow: 0 0 2px rgba(40, 80, 200, 0.5);
+    }
+
+    /* Home Indicator bar on the bottom */
+    .home-bar {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 130px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: 9999px;
+      z-index: 28;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Subtle bottom loading line during tour asset preload */
+    .tour-loading-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(0, 208, 255, 0.16);
+      z-index: 29;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .tour-loading-bar.is-visible {
+      opacity: 1;
+    }
+
+    .tour-loading-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0088b8 0%, var(--cyan-glow) 65%, var(--cyan-ice) 100%);
+      box-shadow: 0 0 10px rgba(0, 208, 255, 0.75);
+      transition: width 0.2s ease-out;
+    }
+
+    /* Screen Glass Sheen Effect */
+    .screen-glare {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0.01) 35%,
+        transparent 55%
+      );
+      pointer-events: none;
+      z-index: 5;
+      border-radius: 36px;
+    }
+
+    /* Initial Dark Night Blue Screen with Negative Logo Fading In */
+    .splash-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, #0c1933 0%, #060d1c 65%, #030711 100%);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: inherit;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease;
+      will-change: opacity, visibility;
+    }
+
+    .splash-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 36%;
+      height: auto;
+      max-width: 44%;
+      max-height: 48%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+      opacity: 0;
+      transform: scale(0.94);
+      animation: logoIntro 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.55s forwards;
+      filter: drop-shadow(0 15px 35px rgba(0, 0, 0, 0.75));
+      will-change: transform, opacity;
+    }
+
+    @keyframes logoIntro {
+      0% {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .splash-screen.fade-out .splash-logo {
+      transform: scale(1.06);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* =========================================
+       LEFT SIDE CONTRAST SCRIM OVERLAY
+       Enhances legibility of text and buttons
+       ========================================= */
+    .left-contrast-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        rgba(2, 6, 16, 0.85) 0%,
+        rgba(2, 6, 16, 0.72) 18%,
+        rgba(2, 6, 16, 0.48) 34%,
+        rgba(2, 6, 16, 0.22) 50%,
+        rgba(2, 6, 16, 0.06) 66%,
+        rgba(2, 6, 16, 0) 82%
+      );
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0;
+      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .left-contrast-overlay.visible {
+      opacity: 1;
+    }
+
+    /* =========================================
+       FUTURISTIC HOLOGRAM UI HUD BUTTONS
+       Sky Blue & Tech Blue Aesthetic
+       ========================================= */
+    .tour-actions {
+      position: absolute;
+      left: clamp(20px, 8.5%, 80px);
+      bottom: clamp(16px, 9%, 46px);
+      width: clamp(220px, 26vw, 246px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(22px);
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tour-actions.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Header & description text above buttons - Fixed dimensions prevent button layout shift */
+    .tour-header-label {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: -4px;
+      width: 100%;
+      min-height: 60px;
+      height: auto;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .hud-header-text {
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: #ffffff;
+      text-shadow: none;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      transition: opacity 0.16s ease;
+      text-align: center;
+    }
+
+    .hud-header-text.default-prompt {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: none;
+    }
+
+    .hud-visite-gradient {
+      color: #00e5ff;
+      text-shadow: none;
+    }
+
+    .tour-desc-rotator {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      margin-bottom: 2px;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .hud-desc-text {
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: none;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      transition: opacity 0.28s ease;
+      text-align: center;
+    }
+
+    /* Fixed Tour Button - Stable position with zero transform shifting or jump */
+    .tour-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: unset;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      cursor: pointer;
+      filter: none;
+      transition: filter 0.18s ease, opacity 0.18s ease;
+      transform: none !important;
+      overflow: visible;
+    }
+
+    .tour-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      clip-path: polygon(2.65% 7.8%, 93.23% 7.8%, 100% 37.1%, 100% 95.3%, 2.65% 95.3%);
+      background: linear-gradient(
+        108deg,
+        transparent 0%,
+        transparent 38%,
+        rgba(0, 240, 255, 0.18) 44%,
+        rgba(255, 255, 255, 0.65) 50%,
+        rgba(0, 240, 255, 0.28) 56%,
+        transparent 63%,
+        transparent 100%
+      );
+      background-size: 260% 100%;
+      background-position: 150% 0;
+      mix-blend-mode: screen;
+      animation: tourBtnRimSweep 8s ease-in-out infinite;
+    }
+
+    #btnVirtuelle::after {
+      animation-delay: 0.7s;
+    }
+
+    @keyframes tourBtnRimSweep {
+      0%, 62% {
+        background-position: 150% 0;
+        opacity: 0;
+      }
+      68% {
+        opacity: 1;
+      }
+      92% {
+        opacity: 1;
+      }
+      100% {
+        background-position: -150% 0;
+        opacity: 0;
+      }
+    }
+
+    .tour-btn-svg-graphic {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      pointer-events: none;
+      transform: none !important;
+    }
+
+    .tour-btn-brackets-svg {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .tour-btn:hover {
+      transform: none !important;
+      filter: brightness(1.12);
+    }
+
+    .tour-btn.selected {
+      transform: none !important;
+      filter: brightness(1.18);
+    }
+
+    .tour-btn:active {
+      transform: none !important;
+      filter: brightness(0.94);
+    }
+
+    /* Hologram Icon - Clean Floating Icon without rectangular box */
+    .tour-icon {
+      position: relative;
+      z-index: 2;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #00f0ff;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease;
+    }
+
+    .tour-btn:hover .tour-icon {
+      transform: scale(1.12);
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: #ffffff;
+    }
+
+    .tour-icon svg {
+      width: 22px;
+      height: 22px;
+      filter: drop-shadow(0 0 5px #00e5ff);
+      transition: filter 0.25s ease;
+    }
+
+    .tour-btn:hover .tour-icon svg {
+      filter: drop-shadow(0 0 10px #00f0ff) drop-shadow(0 0 18px rgba(0, 240, 255, 0.8));
+    }
+
+    /* Clean Holographic Title */
+    .tour-title {
+      position: relative;
+      z-index: 2;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      flex-grow: 1;
+      text-align: left;
+      text-shadow: none;
+    }
+
+    .tour-btn:hover .tour-title {
+      color: #ffffff;
+      text-shadow: none;
+    }
+
+    /* HUD Tech Arrow */
+    .tour-arrow {
+      position: relative;
+      z-index: 2;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(0, 229, 255, 0.65);
+      filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.6));
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease;
+    }
+
+    .tour-arrow svg {
+      width: 16px;
+      height: 16px;
+      transition: color 0.3s ease;
+    }
+
+    .tour-btn:hover .tour-arrow {
+      transform: translateX(3px);
+      color: #00f0ff;
+      filter: drop-shadow(0 0 8px #00f0ff);
+    }
+
+    /* Seamless Borderless Fullscreen Mode */
+    body.pure-fullscreen {
+      background: #000000;
+    }
+
+    body.pure-fullscreen .ambient-glow {
+      display: none;
+    }
+
+    body.pure-fullscreen .phone-wrapper {
+      width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      aspect-ratio: auto;
+    }
+
+    body.pure-fullscreen .phone-chassis {
+      border-radius: 0;
+      padding: 0;
+      background: #000000;
+      box-shadow: none;
+    }
+
+    body.pure-fullscreen .phone-chassis::before,
+    body.pure-fullscreen .phone-chassis::after,
+    body.pure-fullscreen .screen-glare,
+    body.pure-fullscreen .dynamic-island,
+    body.pure-fullscreen .home-bar {
+      display: none;
+    }
+
+    body.pure-fullscreen .phone-screen {
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    body.pure-fullscreen video {
+      object-fit: contain;
+    }
+
+    /* Subtle Floating Toolbar */
+    .toolbar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(18, 20, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 6px 12px;
+      border-radius: 9999px;
+      z-index: 50;
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .toolbar.visible {
+      opacity: 1;
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: none;
+      color: #e0e5ed;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .tool-btn svg {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+    }
+
+    /* Mobile portrait rotation prompt */
+    .rotate-notice {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #090a0f;
+      z-index: 99999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: #ffffff;
+    }
+
+    .rotate-icon {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 20px;
+      animation: rotatePhone 2.2s infinite ease-in-out;
+    }
+
+    @keyframes rotatePhone {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 70% { transform: rotate(90deg); }
+      100% { transform: rotate(90deg); }
+    }
+
+    .rotate-notice h2 {
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .rotate-notice p {
+      font-size: 0.95rem;
+      color: #8f97a8;
+      max-width: 260px;
+      line-height: 1.4;
+    }
+
+    html.is-mobile .rotate-notice {
+      display: none;
+    }
+
+    html.is-mobile.is-portrait-gate .rotate-notice {
+      display: flex;
+    }
+
+    /* Mobile devices: full-bleed horizontal game view, zero phone frame, zero dev skip button */
+    html.is-mobile .ambient-glow,
+    html.is-mobile .phone-chassis::before,
+    html.is-mobile .phone-chassis::after,
+    html.is-mobile .screen-glare,
+    html.is-mobile .dynamic-island,
+    html.is-mobile .home-bar,
+    html.is-mobile .dev-skip-container,
+    html.is-mobile .toolbar,
+    html.is-mobile #toggleModeBtn,
+    html.is-mobile #settingsModeBtn {
+      display: none !important;
+    }
+
+    html.is-mobile .phone-wrapper {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      aspect-ratio: auto;
+      border-radius: 0;
+    }
+
+    html.is-mobile .phone-chassis,
+    html.is-mobile .phone-screen {
+      border-radius: 0;
+      padding: 0;
+      background: #000000;
+      box-shadow: none;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .ambient-glow,
+      .phone-chassis::before,
+      .phone-chassis::after,
+      .screen-glare,
+      .dynamic-island,
+      .home-bar,
+      .dev-skip-container,
+      .toolbar,
+      #toggleModeBtn {
+        display: none !important;
+      }
+    }
+
+
+
+    /* On-Site Tour Horizontal Camera / QR Scanner Screen */
+    .camera-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 26;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      overflow: hidden;
+    }
+
+    .camera-screen.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .camera-video-el {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #05080f;
+    }
+
+    .ar-camera-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100% !important;
+      height: 100% !important;
+      z-index: 1;
+      display: none;
+    }
+
+    .camera-screen.is-ar-mode .ar-camera-canvas {
+      display: block;
+    }
+
+    .camera-screen.is-ar-mode .camera-video-el,
+    .camera-screen.is-ar-mode .camera-reticle {
+      display: none;
+    }
+
+    .camera-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .camera-reticle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(44vh, 224px);
+      height: min(44vh, 224px);
+      transform: translate(-50%, -52%);
+      z-index: 2;
+      pointer-events: none;
+      border: 1.5px solid rgba(0, 208, 255, 0.85);
+      box-shadow:
+        0 0 0 200vmax rgba(0, 22, 36, 0.72),
+        0 0 22px rgba(0, 208, 255, 0.42),
+        inset 0 0 22px rgba(0, 208, 255, 0.22);
+    }
+
+    .cam-corner {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      filter: drop-shadow(0 0 8px rgba(0, 208, 255, 0.65));
+    }
+
+    .cam-corner.tl { top: -8px; left: -8px; transform: none; }
+    .cam-corner.tr { top: -8px; right: -8px; transform: scaleX(-1); }
+    .cam-corner.bl { bottom: -8px; left: -8px; transform: scaleY(-1); }
+    .cam-corner.br { bottom: -8px; right: -8px; transform: scale(-1, -1); }
+
+    .camera-scan-line {
+      position: absolute;
+      left: -34px;
+      right: -34px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent 0%, rgba(0, 208, 255, 0.85) 14%, #dcfbff 50%, rgba(0, 208, 255, 0.85) 86%, transparent 100%);
+      box-shadow: 0 0 12px #00d0ff, 0 0 28px rgba(0, 208, 255, 0.9);
+      animation: cameraScanSweep 2.2s ease-in-out infinite;
+    }
+
+    @keyframes cameraScanSweep {
+      0%, 100% { top: 6%; opacity: 0.75; }
+      50% { top: 92%; opacity: 1; }
+    }
+
+    .ar-center-pointer {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      pointer-events: none;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 208, 255, 0.85);
+      box-shadow: 0 0 12px rgba(0, 208, 255, 0.55), inset 0 0 8px rgba(0, 208, 255, 0.25);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .ar-center-pointer::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #6cf4ff;
+      box-shadow: 0 0 8px #00d0ff;
+    }
+
+    .ar-center-pointer.is-locked {
+      transform: translate(-50%, -50%) scale(1.18);
+      border-color: #f5b952;
+      box-shadow: 0 0 16px rgba(245, 185, 82, 0.75), inset 0 0 10px rgba(245, 185, 82, 0.35);
+    }
+
+    .ar-center-pointer.is-locked::before {
+      background: #ffd043;
+      box-shadow: 0 0 10px #f5b952;
+    }
+
+    .camera-screen.is-ar-mode .ar-center-pointer {
+      display: none;
+    }
+
+    .ar-find-chest-btn {
+      right: clamp(16px, 4.5%, 32px);
+      bottom: clamp(14px, 4.2%, 26px);
+      z-index: 4;
+      display: none;
+    }
+
+    .camera-screen.is-ar-mode .ar-find-chest-btn:not([hidden]) {
+      display: inline-flex;
+    }
+
+    .camera-status-msg {
+      position: absolute;
+      left: 50%;
+      bottom: 38px;
+      transform: translateX(-50%);
+      z-index: 3;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: #e6f6ff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 208, 255, 0.45);
+      text-align: center;
+      white-space: nowrap;
+      max-width: 86%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
